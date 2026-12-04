@@ -4,7 +4,7 @@ go 1.26.10
 
 require (
 	github.com/go-orb/go-orb v0.5.0
-	github.com/go-orb/plugins v0.5.0
+	github.com/go-orb/plugins v0.5.1
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
 	storj.io/drpc v1.1.1
@@ -42,7 +42,7 @@ require (
 	github.com/xrash/smetrics v0.0.0-20261013231157-39c47d93efba // indirect
 	github.com/zeebo/errs v1.4.0 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/exp v0.0.0-20261201173642-769317750722 // indirect
+	golang.org/x/exp v0.0.0-20261204195416-b0c589a68986 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect

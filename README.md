@@ -60,7 +60,7 @@ go run ./cmd/client/... --config ./config/grpc.yaml
 
 ## Running
 
-To run an example you need to have `go1.26.5` or later installed. You can get it with [gvm](https://github.com/moovweb/gvm).
+To run an example you need to have `go1.26.10` or later installed. You can get it with [gvm](https://github.com/moovweb/gvm).
 
 All the examples have a cmd folder you can run it with `go run "./cmd/handler/..."`.
 
@@ -70,8 +70,7 @@ You can run all examples at once by running `./scripts/test.sh`, this is what we
 
 You need:
 
-- go1.26.5 or later
-- docker for dagger
+- go1.26.10 or later
 - [protoc-gen-go](https://protobuf.dev/reference/go/go-generated/) `go install google.golang.org/protobuf/cmd/protoc-gen-go@latest`
 - [protoc-gen-go-orb](https://github.com/go-orb/plugins/server/cmd/protoc-gen-go-orb) `go install github.com/go-orb/plugins/server/cmd/protoc-gen-go-orb@latest`
 

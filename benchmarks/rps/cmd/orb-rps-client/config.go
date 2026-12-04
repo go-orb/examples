@@ -24,7 +24,7 @@ var (
 )
 
 func flags() []*cli.Flag {
-	var flags []*cli.Flag
+	flags := make([]*cli.Flag, 0, 8)
 
 	flags = append(flags, cli.NewFlag(
 		"pool_size",
@@ -94,12 +94,12 @@ func flags() []*cli.Flag {
 }
 
 type clientConfig struct {
-	PoolSize    int    `json:"poolSize"       yaml:"poolSize"`
-	Connections int    `json:"connections"    yaml:"connections"`
-	Duration    int    `json:"duration"       yaml:"duration"`
-	Timeout     int    `json:"timeout"        yaml:"timeout"`
-	Threads     int    `json:"threads"        yaml:"threads"`
-	Transport   string `json:"transport"      yaml:"transport"`
-	PackageSize int    `json:"packageSize"    yaml:"packageSize"`
-	ContentType string `json:"contentType"    yaml:"contentType"`
+	PoolSize    int    `json:"poolSize"    yaml:"poolSize"`
+	Connections int    `json:"connections" yaml:"connections"`
+	Duration    int    `json:"duration"    yaml:"duration"`
+	Timeout     int    `json:"timeout"     yaml:"timeout"`
+	Threads     int    `json:"threads"     yaml:"threads"`
+	Transport   string `json:"transport"   yaml:"transport"`
+	PackageSize int    `json:"packageSize" yaml:"packageSize"`
+	ContentType string `json:"contentType" yaml:"contentType"`
 }

@@ -19,7 +19,7 @@ orb:
             handlers:
               - echo.Echo
             entrypoints:
-              - name: drpc
+              drpc:
                 plugin: drpc
                 insecure: true
                 reflection: false

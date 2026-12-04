@@ -4,7 +4,7 @@ go 1.26.10
 
 require (
 	github.com/go-orb/go-orb v0.5.0
-	github.com/go-orb/plugins v0.5.0
+	github.com/go-orb/plugins v0.5.1
 	github.com/lithammer/shortuuid/v3 v3.0.7
 	google.golang.org/protobuf v1.36.12
 )

@@ -22,7 +22,7 @@ var (
 )
 
 func flags() []*cli.Flag {
-	var flags []*cli.Flag
+	flags := make([]*cli.Flag, 0, 6)
 
 	flags = append(flags, cli.NewFlag(
 		"connections",

@@ -10,7 +10,7 @@ import (
 	"math"
 	"os"
 	"runtime"
-	"sort"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -50,6 +50,7 @@ type latencyStats struct {
 func (l *latencyStats) add(d time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+
 	l.latencies = append(l.latencies, d)
 }
 
@@ -62,9 +63,7 @@ func (l *latencyStats) calculate() (time.Duration, time.Duration) {
 	}
 
 	// Sort latencies for P99 calculation
-	sort.Slice(l.latencies, func(i, j int) bool {
-		return l.latencies[i] < l.latencies[j]
-	})
+	slices.Sort(l.latencies)
 
 	// Calculate average
 	var total time.Duration
@@ -119,7 +118,6 @@ func runConnection(
 				req,
 				opts...,
 			)
-
 			if err != nil {
 				if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 					logger.Error("request failed", "error", err)
@@ -144,14 +142,11 @@ func runConnection(
 }
 
 // setupClientOptions prepares client options based on configuration.
-func setupClientOptions(ctx context.Context, cfg *clientConfig, cli client.Type, logger log.Logger) ([]client.CallOption, error) {
-	// Basic client options
-	opts := []client.CallOption{
+func setupClientOptions(cfg *clientConfig) []client.CallOption {
+	return []client.CallOption{
 		client.WithPreferredTransports(cfg.Transport),
 		client.WithContentType(cfg.ContentType),
 	}
-
-	return opts, nil
 }
 
 // runBenchmark executes the benchmark with the given configuration.
@@ -174,7 +169,7 @@ func runBenchmark(
 	defer cancel()
 
 	// Start worker connections
-	for i := 0; i < connections; i++ {
+	for range connections {
 		wg.Add(1)
 
 		go runConnection(benchCtx, &wg, cli, logger, msg, opts, stats, latencyStats)
@@ -187,12 +182,12 @@ func runBenchmark(
 	wg.Wait()
 
 	avgLatency, p99Latency := latencyStats.calculate()
+
 	return stats.ok.Load(), stats.error.Load(), avgLatency, p99Latency
 }
 
 // bench is the main benchmark function.
 func bench(ctx context.Context, cfg *clientConfig, logger log.Logger, cli client.Type) error {
-
 	// Log configuration
 	logger.Info("Configuration",
 		"connections", cfg.Connections,
@@ -208,14 +203,13 @@ func bench(ctx context.Context, cfg *clientConfig, logger log.Logger, cli client
 	runtime.GOMAXPROCS(cfg.Threads)
 
 	// Setup client options
-	opts, err := setupClientOptions(ctx, cfg, cli, logger)
-	if err != nil {
-		return err
-	}
+	opts := setupClientOptions(cfg)
 
 	// Generate random payload data
 	msg := make([]byte, cfg.PackageSize)
-	if _, err := rand.Reader.Read(msg); err != nil {
+
+	_, err := rand.Reader.Read(msg)
+	if err != nil {
 		return fmt.Errorf("failed to generate random data: %w", err)
 	}
 
@@ -281,7 +275,8 @@ func run(appContext *cli.AppContext, args []string) error {
 		ContentType: defaultContentType,
 	}
 
-	if err := config.Parse(nil, configSection, svcCtx.Config(), &cfg); err != nil && !errors.Is(err, config.ErrNoSuchKey) {
+	err = config.Parse(nil, configSection, svcCtx.Config(), &cfg)
+	if err != nil && !errors.Is(err, config.ErrNoSuchKey) {
 		return err
 	}
 

@@ -22,6 +22,8 @@ import (
 // Name is the name of the app.
 const Name = "foobar"
 
+const cmdServer = "server"
+
 // Version is the version of the app.
 //
 //nolint:gochecknoglobals
@@ -32,7 +34,7 @@ func MainCommands() []*cli.Command {
 	return []*cli.Command{
 		{
 			Service: Name,
-			Name:    "server",
+			Name:    cmdServer,
 			Usage:   "Start the servers",
 		},
 		{
@@ -91,8 +93,8 @@ func Run(appContext *cli.AppContext, args []string) error {
 		return runService1(appContext, loader, logReg, appCfg, flags, cmd)
 	case Name:
 		switch appContext.SelectedCommand[0] {
-		case "server":
-			return runService1(appContext, loader, logReg, appCfg, flags, []string{"server"})
+		case cmdServer:
+			return runService1(appContext, loader, logReg, appCfg, flags, []string{cmdServer})
 		case "health":
 			return nil
 		default:

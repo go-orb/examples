@@ -70,7 +70,7 @@ func (h *Handler) Introspect(ctx context.Context, _ *emptypb.Empty) (*authV1Prot
 		return nil, orberrors.ErrUnauthorized
 	}
 
-	token, err := jwt.Parse(md[authorizationHeaderName][7:], func(token *jwt.Token) (interface{}, error) {
+	token, err := jwt.Parse(md[authorizationHeaderName][7:], func(token *jwt.Token) (any, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			h.logger.Error("unexpected signing method", "alg", token.Header["alg"])
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])

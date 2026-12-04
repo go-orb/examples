@@ -21,7 +21,7 @@ orb:
             handlers:
               - echo.Echo
             entrypoints:
-              - name: grpc
+              grpc:
                 plugin: grpc
                 insecure: true
                 reflection: false

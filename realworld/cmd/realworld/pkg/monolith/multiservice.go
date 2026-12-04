@@ -237,7 +237,9 @@ func (s *stack) runAll(appContext *cli.AppContext, appCfg cli.AppConfigData, fla
 			err := fn()
 			if err != nil {
 				mu.Lock()
+
 				errs = append(errs, err)
+
 				mu.Unlock()
 
 				appContext.Close()

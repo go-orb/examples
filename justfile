@@ -12,7 +12,7 @@ _modules:
 lint:
     #!/usr/bin/env bash
     set -euo pipefail
-    for dir in $({{just_executable()}} _modules); do
+    for dir in $({{ just_executable() }} _modules); do
         echo "==> ${dir}"
         (cd "${dir}" && GOWORK=off golangci-lint run --timeout=10m)
     done
@@ -21,7 +21,7 @@ lint:
 local-lint:
     #!/usr/bin/env bash
     set -uo pipefail
-    for dir in $({{just_executable()}} _modules); do
+    for dir in $({{ just_executable() }} _modules); do
         echo "==> ${dir}"
         (cd "${dir}" && golangci-lint run --timeout=10m) || true
     done
@@ -31,7 +31,7 @@ mod-tidy:
     #!/usr/bin/env bash
     set -euo pipefail
     export GOWORK=off GOPROXY=direct GOSUMDB=off
-    for dir in $({{just_executable()}} _modules); do
+    for dir in $({{ just_executable() }} _modules); do
         echo "==> ${dir}"
         (cd "${dir}" && go mod tidy)
     done
@@ -41,7 +41,7 @@ mod-update:
     #!/usr/bin/env bash
     set -euo pipefail
     export GOWORK=off GOPROXY=direct GOSUMDB=off
-    for dir in $({{just_executable()}} _modules); do
+    for dir in $({{ just_executable() }} _modules); do
         echo "==> ${dir}"
         (
             cd "${dir}"
@@ -58,8 +58,8 @@ mod-update:
 test:
     #!/usr/bin/env bash
     set -euo pipefail
-    export GOWORK=off GOPROXY=direct GOSUMDB=off
-    for dir in $({{just_executable()}} _modules); do
+    export GOWORK=off
+    for dir in $({{ just_executable() }} _modules); do
         echo "==> ${dir}"
         (cd "${dir}" && go test ./... -v -race -cover)
     done
@@ -69,7 +69,7 @@ test:
 generate:
     #!/usr/bin/env bash
     set -uo pipefail
-    for dir in $({{just_executable()}} _modules); do
+    for dir in $({{ just_executable() }} _modules); do
         echo "==> ${dir}"
         (cd "${dir}" && go generate ./...) || true
     done

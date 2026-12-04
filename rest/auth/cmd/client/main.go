@@ -15,7 +15,6 @@ import (
 	"github.com/go-orb/go-orb/log"
 	"github.com/go-orb/go-orb/registry"
 	"github.com/go-orb/go-orb/types"
-	"github.com/go-orb/go-orb/util/metadata"
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	authv1proto "github.com/go-orb/examples/rest/auth/proto/auth_v1"
@@ -48,10 +47,14 @@ func runner(
 		return err
 	}
 
-	ctx, md := metadata.WithOutgoing(ctx)
-	md["authorization"] = "Bearer " + tokenResp.GetToken()
-
-	introspectResponse, err := authClient.Introspect(ctx, "orb.examples.rest.auth.server", &emptypb.Empty{})
+	introspectResponse, err := authClient.Introspect(
+		ctx,
+		"orb.examples.rest.auth.server",
+		&emptypb.Empty{},
+		client.WithMetadata(map[string]string{
+			"authorization": "Bearer " + tokenResp.GetToken(),
+		}),
+	)
 	if err != nil {
 		logger.Error("while requesting", "error", err)
 		return err

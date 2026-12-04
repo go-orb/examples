@@ -49,7 +49,9 @@ func connection(
 	)
 
 	eventHandler = eventHandler.Clone()
-	if err := eventHandler.Start(ctx); err != nil {
+
+	err := eventHandler.Start(ctx)
+	if err != nil {
 		logger.Error("Failed to start", "err", err)
 		return
 	}
@@ -62,7 +64,8 @@ func connection(
 
 			statsChan <- stats{Ok: reqsOk, Error: reqsError}
 
-			if err := eventHandler.Stop(context.Background()); err != nil {
+			err := eventHandler.Stop(context.Background())
+			if err != nil {
 				logger.Error("Failed to stop", "err", err)
 			}
 
@@ -113,7 +116,8 @@ func bench(
 		PackageSize: defaultPackageSize,
 	}
 
-	if err := config.Parse(nil, event.DefaultConfigSection, svcCtx.Config(), &cfg); err != nil && !errors.Is(err, config.ErrNoSuchKey) {
+	err := config.Parse(nil, event.DefaultConfigSection, svcCtx.Config(), &cfg)
+	if err != nil && !errors.Is(err, config.ErrNoSuchKey) {
 		return err
 	}
 
@@ -132,7 +136,9 @@ func bench(
 
 	// Create random bytes to ping-pong on each request.
 	msg := make([]byte, cfg.PackageSize)
-	if _, err := rand.Reader.Read(msg); err != nil {
+
+	_, err = rand.Reader.Read(msg)
+	if err != nil {
 		logger.Error("Failed to make a request", "error", err)
 		wCancel()
 

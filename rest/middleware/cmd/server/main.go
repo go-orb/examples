@@ -66,7 +66,8 @@ func run(appContext *cli.AppContext, args []string) error {
 	hRegister := echoProto.RegisterEchoHandler(hInstance)
 	srvReg.RegisterHandler(echoProto.HandlerEcho, hRegister)
 
-	if _, err := srvReg.Provide(svcCtx, components, logger, reg, server.WithCodecs(codecReg)); err != nil {
+	_, err = srvReg.Provide(svcCtx, components, logger, reg, server.WithCodecs(codecReg))
+	if err != nil {
 		return err
 	}
 
