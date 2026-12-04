@@ -15,27 +15,29 @@ import (
 	"sync/atomic"
 	"time"
 
+	orb "github.com/go-orb/go-orb"
 	"github.com/go-orb/go-orb/cli"
 	"github.com/go-orb/go-orb/client"
+	"github.com/go-orb/go-orb/codecs"
+	"github.com/go-orb/go-orb/config"
 	"github.com/go-orb/go-orb/log"
 	"github.com/go-orb/go-orb/registry"
+	"github.com/go-orb/go-orb/types"
 
 	echoproto "github.com/go-orb/examples/benchmarks/rps/proto/echo"
 
-	// Import required plugins.
-	_ "github.com/go-orb/plugins/client/orb"
-	_ "github.com/go-orb/plugins/codecs/goccyjson"
-	_ "github.com/go-orb/plugins/codecs/proto"
-	_ "github.com/go-orb/plugins/codecs/yaml"
-	_ "github.com/go-orb/plugins/config/source/file"
-	_ "github.com/go-orb/plugins/log/slog"
-	_ "github.com/go-orb/plugins/registry/consul"
-	_ "github.com/go-orb/plugins/registry/mdns"
-
-	// Transport plugins.
-	_ "github.com/go-orb/plugins/client/orb_transport/drpc"
-	_ "github.com/go-orb/plugins/client/orb_transport/grpc"
-	_ "github.com/go-orb/plugins/client/orb_transport/http"
+	"github.com/go-orb/plugins/cli/urfave"
+	orbclient "github.com/go-orb/plugins/client/orb"
+	drpctransport "github.com/go-orb/plugins/client/orb_transport/drpc"
+	grpctransport "github.com/go-orb/plugins/client/orb_transport/grpc"
+	httptransport "github.com/go-orb/plugins/client/orb_transport/http"
+	"github.com/go-orb/plugins/codecs/goccyjson"
+	protocodec "github.com/go-orb/plugins/codecs/proto"
+	yamlcodec "github.com/go-orb/plugins/codecs/yaml"
+	"github.com/go-orb/plugins/config/source/file"
+	"github.com/go-orb/plugins/log/slog"
+	"github.com/go-orb/plugins/registry/consul"
+	"github.com/go-orb/plugins/registry/mdns"
 )
 
 const serverName = "benchmarks.rps.server"
@@ -242,6 +244,74 @@ func bench(ctx context.Context, cfg *clientConfig, logger log.Logger, cli client
 	return nil
 }
 
+func run(appContext *cli.AppContext, args []string) error {
+	codecReg := codecs.NewRegistry(goccyjson.New(), protocodec.New(), yamlcodec.New())
+	loader := config.NewLoader(codecReg, file.New(codecReg))
+
+	svcCtx, err := cli.LoadSingleService(appContext, urfave.Parse, loader, args)
+	if err != nil {
+		return err
+	}
+
+	components := types.NewComponents()
+
+	logger, err := log.NewRegistry(slog.Plugin).Provide(svcCtx, components)
+	if err != nil {
+		return err
+	}
+
+	regFactory := registry.NewFactory(
+		registry.PluginRegistration{Name: consul.Name, Factory: consul.Provide},
+		registry.PluginRegistration{Name: mdns.Name, Factory: mdns.Provide},
+	)
+
+	reg, err := regFactory.Provide(svcCtx, components, logger, registry.WithCodecs(codecReg))
+	if err != nil {
+		return err
+	}
+
+	cfg := &clientConfig{
+		PoolSize:    defaultPoolSize,
+		Connections: defaultConnections,
+		Duration:    defaultDuration,
+		Timeout:     defaultTimeout,
+		Threads:     defaultThreads,
+		Transport:   defaultTransport,
+		PackageSize: defaultPackageSize,
+		ContentType: defaultContentType,
+	}
+
+	if err := config.Parse(nil, configSection, svcCtx.Config(), &cfg); err != nil && !errors.Is(err, config.ErrNoSuchKey) {
+		return err
+	}
+
+	transports := orbclient.NewTransportRegistry()
+	drpctransport.Register(transports)
+	grpctransport.Register(transports)
+	httptransport.Register(transports)
+
+	clientReg := client.NewRegistry()
+	clientReg.RegisterPlugin(orbclient.Name, orbclient.Provider(orbclient.WithTransports(transports)))
+
+	cliClient, err := clientReg.Provide(
+		svcCtx,
+		components,
+		logger,
+		reg,
+		client.WithClientCodecs(codecReg),
+		client.WithClientPoolHosts(1),
+		client.WithClientPoolSize(cfg.PoolSize),
+		client.WithClientConnectionTimeout(time.Duration(cfg.Timeout)*time.Second),
+	)
+	if err != nil {
+		return err
+	}
+
+	return orb.Run(svcCtx.Context(), components, logger, func(ctx context.Context) error {
+		return bench(ctx, cfg, logger, cliClient)
+	})
+}
+
 func main() {
 	app := cli.App{
 		Name:    "orb-rps-client",
@@ -268,7 +338,9 @@ func main() {
 
 	appContext := cli.NewAppContext(&app)
 
-	_, err := run(appContext, os.Args, bench)
+	err := run(appContext, os.Args)
+	appContext.Close()
+
 	if err != nil {
 		//nolint:forbidigo
 		fmt.Printf("Error: %s\n", err)

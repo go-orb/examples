@@ -1,4 +1,4 @@
-// Package main implements the foobar example app
+// Package main implements the realworld example app.
 package main
 
 import (
@@ -6,24 +6,8 @@ import (
 	"os"
 
 	"github.com/go-orb/examples/realworld/cmd/realworld/pkg/monolith"
-	"github.com/go-orb/go-orb/cli"
-
-	httpgatewayserviceproxy "github.com/go-orb/examples/realworld/service/httpgateway/pkg/serviceproxy"
 	lobbyservice "github.com/go-orb/examples/realworld/service/lobby/pkg/service"
-
-	_ "github.com/go-orb/plugins/client/middleware/log"
-	_ "github.com/go-orb/plugins/client/middleware/retry"
-	_ "github.com/go-orb/plugins/client/orb"
-	_ "github.com/go-orb/plugins/client/orb_transport/grpc"
-	_ "github.com/go-orb/plugins/client/orb_transport/memory"
-	_ "github.com/go-orb/plugins/codecs/goccyjson"
-	_ "github.com/go-orb/plugins/codecs/proto"
-	_ "github.com/go-orb/plugins/codecs/yaml"
-	_ "github.com/go-orb/plugins/config/source/file"
-	_ "github.com/go-orb/plugins/log/slog"
-	_ "github.com/go-orb/plugins/registry/mdns"
-	_ "github.com/go-orb/plugins/registry/memory"
-	_ "github.com/go-orb/plugins/server/grpc"
+	"github.com/go-orb/go-orb/cli"
 )
 
 func main() {
@@ -54,12 +38,14 @@ func main() {
 	}
 
 	app.Commands = append(app.Commands, monolith.MainCommands()...)
-	app.Commands = append(app.Commands, httpgatewayserviceproxy.MainCommands()...)
+	app.Commands = append(app.Commands, monolith.HTTPGatewayCommands()...)
 	app.Commands = append(app.Commands, lobbyservice.MainCommands()...)
 
 	appContext := cli.NewAppContext(&app)
 
-	_, err := run(appContext, os.Args)
+	err := monolith.Run(appContext, os.Args)
+	appContext.Close()
+
 	if err != nil {
 		//nolint:forbidigo
 		fmt.Printf("run error: %s\n", err)

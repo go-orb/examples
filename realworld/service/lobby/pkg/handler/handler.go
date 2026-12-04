@@ -87,7 +87,7 @@ func New(svcCtx *cli.ServiceContext, logger log.Logger, client client.Type, hgCl
 	}
 }
 
-// Provide provides a handler to wire.
+// Provide creates a new lobby Handler.
 func Provide(
 	svcCtx *cli.ServiceContext,
 	logger log.Logger,

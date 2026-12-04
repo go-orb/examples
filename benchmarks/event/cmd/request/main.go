@@ -13,14 +13,20 @@ import (
 	"time"
 
 	"github.com/go-orb/examples/benchmarks/event/pb/echo"
+	orb "github.com/go-orb/go-orb"
 	"github.com/go-orb/go-orb/cli"
+	"github.com/go-orb/go-orb/codecs"
 	"github.com/go-orb/go-orb/config"
 	"github.com/go-orb/go-orb/event"
 	"github.com/go-orb/go-orb/log"
-	_ "github.com/go-orb/plugins/codecs/goccyjson"
-	_ "github.com/go-orb/plugins/codecs/proto"
-	_ "github.com/go-orb/plugins/event/natsjs"
-	_ "github.com/go-orb/plugins/log/slog"
+	"github.com/go-orb/go-orb/types"
+
+	"github.com/go-orb/plugins/cli/urfave"
+	"github.com/go-orb/plugins/codecs/goccyjson"
+	protocodec "github.com/go-orb/plugins/codecs/proto"
+	"github.com/go-orb/plugins/config/source/file"
+	"github.com/go-orb/plugins/event/natsjs"
+	"github.com/go-orb/plugins/log/slog"
 )
 
 type stats struct {
@@ -214,6 +220,35 @@ func bench(
 	return nil
 }
 
+func run(appContext *cli.AppContext, args []string) error {
+	codecReg := codecs.NewRegistry(goccyjson.New(), protocodec.New())
+	loader := config.NewLoader(codecReg, file.New(codecReg))
+
+	svcCtx, err := cli.LoadSingleService(appContext, urfave.Parse, loader, args)
+	if err != nil {
+		return err
+	}
+
+	components := types.NewComponents()
+
+	logger, err := log.NewRegistry(slog.Plugin).Provide(svcCtx, components)
+	if err != nil {
+		return err
+	}
+
+	eventReg := event.NewRegistry()
+	eventReg.Register(natsjs.Name, natsjs.Provide)
+
+	eventHandler, err := eventReg.Provide(svcCtx, components, logger, event.WithCodecs(codecReg))
+	if err != nil {
+		return err
+	}
+
+	return orb.Run(svcCtx.Context(), components, logger, func(_ context.Context) error {
+		return bench(svcCtx, logger, eventHandler)
+	})
+}
+
 func main() {
 	app := cli.App{
 		Name:     "orb.examples.event.bench_request",
@@ -235,7 +270,9 @@ func main() {
 
 	appContext := cli.NewAppContext(&app)
 
-	_, err := run(appContext, os.Args, bench)
+	err := run(appContext, os.Args)
+	appContext.Close()
+
 	if err != nil {
 		//nolint:forbidigo
 		fmt.Printf("run error: %s\n", err)

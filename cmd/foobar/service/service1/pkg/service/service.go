@@ -4,7 +4,10 @@ package service
 import (
 	"fmt"
 
+	orb "github.com/go-orb/go-orb"
 	"github.com/go-orb/go-orb/cli"
+	"github.com/go-orb/go-orb/log"
+	"github.com/go-orb/go-orb/types"
 )
 
 // Name is the service name.
@@ -41,5 +44,26 @@ func Commands() []*cli.Command {
 			Service: Name,
 			Usage:   fmt.Sprintf("Check the health of the %s service", Name),
 		},
+	}
+}
+
+// Run executes the requested command for service1.
+func Run(
+	svcCtx *cli.ServiceContextWithConfig,
+	components *types.Components,
+	logger log.Logger,
+	command []string,
+) error {
+	if len(command) == 0 {
+		return fmt.Errorf("missing action for %s", Name)
+	}
+
+	switch command[0] {
+	case "server":
+		return orb.Run(svcCtx.Context(), components, logger, nil)
+	case "health":
+		return nil
+	default:
+		return fmt.Errorf("unknown action: %s", command[0])
 	}
 }

@@ -1,10 +1,16 @@
-// Package service implements the foobar.service1 service.
+// Package service implements the realworld.service.lobby service.
 package service
 
 import (
 	"fmt"
 
+	"github.com/go-orb/examples/realworld/service/lobby/pkg/handler"
 	"github.com/go-orb/go-orb/cli"
+	"github.com/go-orb/go-orb/client"
+	"github.com/go-orb/go-orb/log"
+	"github.com/go-orb/go-orb/server"
+	"github.com/go-orb/go-orb/types"
+	httpgateway "github.com/go-orb/service/httpgateway"
 )
 
 // Name is the service name.
@@ -42,4 +48,24 @@ func Commands() []*cli.Command {
 			Usage:   fmt.Sprintf("Check the health of the %s service", Name),
 		},
 	}
+}
+
+// Attach wires the lobby handler into the service's components.
+// It depends solely on go-orb interfaces and never imports concrete plugin packages.
+func Attach(
+	svcCtx *cli.ServiceContextWithConfig,
+	components *types.Components,
+	logger log.Logger,
+	cli client.Type,
+	srv server.Server,
+	httpGatewayName string,
+) error {
+	hgClient := httpgateway.New(httpGatewayName, cli)
+
+	h, err := handler.Provide(svcCtx.ServiceContext, logger, cli, hgClient, srv)
+	if err != nil {
+		return err
+	}
+
+	return components.Add(h, types.PriorityHandler)
 }

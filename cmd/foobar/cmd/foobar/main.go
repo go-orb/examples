@@ -1,4 +1,4 @@
-// Package main implements the foobar example app
+// Package main implements the foobar example app.
 package main
 
 import (
@@ -8,16 +8,6 @@ import (
 	"github.com/go-orb/examples/cmd/foobar/cmd/foobar/pkg/monolith"
 	service1 "github.com/go-orb/examples/cmd/foobar/service/service1/pkg/service"
 	"github.com/go-orb/go-orb/cli"
-
-	_ "github.com/go-orb/plugins/client/middleware/log"
-	_ "github.com/go-orb/plugins/client/orb"
-	_ "github.com/go-orb/plugins/client/orb_transport/grpc"
-	_ "github.com/go-orb/plugins/codecs/goccyjson"
-	_ "github.com/go-orb/plugins/codecs/proto"
-	_ "github.com/go-orb/plugins/codecs/yaml"
-	_ "github.com/go-orb/plugins/config/source/file"
-	_ "github.com/go-orb/plugins/log/slog"
-	_ "github.com/go-orb/plugins/registry/memory"
 )
 
 func main() {
@@ -43,7 +33,9 @@ func main() {
 
 	appContext := cli.NewAppContext(&app)
 
-	_, err := run(appContext, os.Args)
+	err := monolith.Run(appContext, os.Args)
+	appContext.Close()
+
 	if err != nil {
 		//nolint:forbidigo
 		fmt.Printf("run error: %s\n", err)
